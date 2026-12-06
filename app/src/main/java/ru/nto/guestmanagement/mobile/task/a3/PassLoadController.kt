@@ -14,7 +14,7 @@ class PassLoadController(
 ) {
 
     private val _state = MutableStateFlow<PassScreenState>(PassScreenState.InitialLoading)
-    val state: StateFlow<PassScreenState> = MutableStateFlow(PassScreenState.InitialLoading)
+    val state: StateFlow<PassScreenState> = _state
 
     private var loadJob: Job? = null
     private var firstLoadStarted = false
@@ -52,26 +52,24 @@ class PassLoadController(
 
     private fun load() {
         loadJob = scope.launch {
-            val result = repository.load()
+            try {
+                val result = repository.load()
 
-            when {
-                result.isSuccess -> {
+                if (result.isSuccess) {
                     val data = result.getOrNull()
 
-                    _state.value = if (data == null) {
-                        PassScreenState.InitialError(
-                            message = "Не удалось загрузить пропуск"
-                        )
-                    } else {
+                    _state.value = if (data != null) {
                         PassScreenState.Content(
                             data = data,
                             isRefreshing = false,
                             isOffline = false
                         )
+                    } else {
+                        PassScreenState.InitialError(
+                            message = "Не удалось загрузить пропуск"
+                        )
                     }
-                }
-
-                else -> {
+                } else {
                     val message = result.exceptionOrNull()?.message
                         ?: "Не удалось загрузить пропуск"
 
@@ -83,12 +81,25 @@ class PassLoadController(
                             isOffline = true
                         )
                     } else {
-                        PassScreenState.InitialError(message = message)
+                        PassScreenState.InitialError(message)
                     }
                 }
-            }
+            } catch (e: Exception) {
+                val previous = _state.value
 
-            loadJob = null
+                _state.value = if (previous is PassScreenState.Content) {
+                    previous.copy(
+                        isRefreshing = false,
+                        isOffline = true
+                    )
+                } else {
+                    PassScreenState.InitialError(
+                        e.message ?: "Не удалось загрузить пропуск"
+                    )
+                }
+            } finally {
+                loadJob = null
+            }
         }
     }
 }

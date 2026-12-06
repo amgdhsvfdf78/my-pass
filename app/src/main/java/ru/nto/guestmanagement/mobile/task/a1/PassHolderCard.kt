@@ -29,8 +29,8 @@ fun PassHolderCard(pass: PassDetails, modifier: Modifier = Modifier) {
             modifier = Modifier.testTag(TestIds.PASS_HOLDER)
         )
 
-        val organization = pass.visitor.organization?.trim().orEmpty()
-        if (organization.isNotEmpty()) {
+        val organization = pass.visitor.organization
+        if (!organization.isNullOrBlank()) {
             Text(
                 text = organization,
                 style = MaterialTheme.typography.bodyLarge,
@@ -68,7 +68,7 @@ private fun formatValidPeriod(pass: PassDetails): String {
 
     return if (from.toLocalDate() == to.toLocalDate()) {
         val date = from.format(dateFormatter)
-        val time = "${from.format(timeFormatter)} – ${to.format(timeFormatter)}"
+        val time = "${from.format(timeFormatter)}–${to.format(timeFormatter)}"
         "Действует $date, $time"
     } else {
         val fromText = from.format(dateTimeFormatter)
